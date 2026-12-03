@@ -1,0 +1,195 @@
+[
+  {
+    "id": "tab_remu25",
+    "type": "tab",
+    "label": "API 59KMT Authentication & Data",
+    "disabled": false,
+    "info": "Flow API - Chu Trong Tan (K235480106063)"
+  },
+  {
+    "id": "mariadb_config",
+    "type": "MySQLdatabase",
+    "name": "MariaDB Remu2005",
+    "host": "mariadb",
+    "port": "3306",
+    "db": "Remu2005",
+    "tz": "Asia/Ho_Chi_Minh",
+    "charset": "UTF8MB4"
+  },
+  {
+    "id": "http_in_login",
+    "type": "http in",
+    "z": "tab_remu25",
+    "name": "POST /api/login",
+    "url": "/api/login",
+    "method": "post",
+    "upload": false,
+    "x": 130,
+    "y": 100,
+    "wires": [["fn_check_login"]]
+  },
+  {
+    "id": "fn_check_login",
+    "type": "function",
+    "z": "tab_remu25",
+    "name": "Parse JSON & Tạo SQL Login",
+    "func": "let body = msg.payload;\nif (typeof body === 'string') {\n    try { body = JSON.parse(body); } catch (e) { body = {}; }\n}\nconst uid = String((body && body.uid) || '').replace(/'/g, \"''\").trim();\nconst pwd = String((body && body.pwd) || '').replace(/'/g, \"''\");\n\ndelete msg.payload;\nmsg.topic = `SELECT uid, fullname, role FROM users WHERE uid = '${uid}' AND pwd = '${pwd}'`;\nreturn msg;",
+    "outputs": 1,
+    "x": 370,
+    "y": 100,
+    "wires": [["sql_login"]]
+  },
+  {
+    "id": "sql_login",
+    "type": "mysql",
+    "z": "tab_remu25",
+    "mydb": "mariadb_config",
+    "name": "Query MariaDB Users",
+    "x": 610,
+    "y": 100,
+    "wires": [["fn_resp_login"]]
+  },
+  {
+    "id": "fn_resp_login",
+    "type": "function",
+    "z": "tab_remu25",
+    "name": "Tạo Token & Trả JSON",
+    "func": "if (Array.isArray(msg.payload) && msg.payload.length > 0) {\n    const user = msg.payload[0];\n    const token = 'remu25_' + Buffer.from(user.uid + ':' + Date.now()).toString('base64');\n    let tokens = global.get('active_tokens') || {};\n    tokens[token] = { uid: user.uid, fullname: user.fullname, expire: Date.now() + 86400000 };\n    global.set('active_tokens', tokens);\n    msg.statusCode = 200;\n    msg.payload = { ok: 1, msg: 'thành công', token: token, user: { uid: user.uid, fullname: user.fullname, role: user.role } };\n} else {\n    msg.statusCode = 401;\n    msg.payload = { ok: 0, msg: 'Tài khoản hoặc mật khẩu không chính xác!' };\n}\nreturn msg;",
+    "outputs": 1,
+    "x": 840,
+    "y": 100,
+    "wires": [["http_out_login"]]
+  },
+  {
+    "id": "http_out_login",
+    "type": "http response",
+    "z": "tab_remu25",
+    "name": "Response Login",
+    "statusCode": "",
+    "headers": { "Content-Type": "application/json; charset=utf-8" },
+    "x": 1060,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "http_in_rem25_get",
+    "type": "http in",
+    "z": "tab_remu25",
+    "name": "GET /api/rem25 (Bảo mật)",
+    "url": "/api/rem25",
+    "method": "get",
+    "upload": false,
+    "x": 140,
+    "y": 240,
+    "wires": [["fn_auth_get_rem25"]]
+  },
+  {
+    "id": "fn_auth_get_rem25",
+    "type": "function",
+    "z": "tab_remu25",
+    "name": "Kiểm tra Token GET",
+    "func": "const authHeader = msg.req.headers['authorization'] || '';\nlet token = '';\nif (authHeader.startsWith('Bearer ')) {\n    token = authHeader.substring(7).trim();\n} else if (msg.req.query && msg.req.query.token) {\n    token = String(msg.req.query.token).trim();\n}\nlet tokens = global.get('active_tokens') || {};\nif (token && tokens[token]) {\n    delete msg.payload;\n    msg.topic = 'SELECT name, money FROM dssv ORDER BY id ASC';\n    return [msg, null];\n} else {\n    msg.statusCode = 401;\n    msg.payload = { ok: 0, msg: 'Chưa đăng nhập! Không thể xem dữ liệu mật.' };\n    return [null, msg];\n}",
+    "outputs": 2,
+    "x": 370,
+    "y": 240,
+    "wires": [["sql_get_rem25"], ["http_out_rem25_401"]]
+  },
+  {
+    "id": "sql_get_rem25",
+    "type": "mysql",
+    "z": "tab_remu25",
+    "mydb": "mariadb_config",
+    "name": "Query DSSV (rem25)",
+    "x": 610,
+    "y": 210,
+    "wires": [["fn_resp_rem25_get"]]
+  },
+  {
+    "id": "fn_resp_rem25_get",
+    "type": "function",
+    "z": "tab_remu25",
+    "name": "Trả JSON /api/rem25",
+    "func": "msg.statusCode = 200;\nmsg.payload = { ok: 1, msg: 'thành công', dssv: msg.payload };\nreturn msg;",
+    "outputs": 1,
+    "x": 840,
+    "y": 210,
+    "wires": [["http_out_rem25_get"]]
+  },
+  {
+    "id": "http_out_rem25_get",
+    "type": "http response",
+    "z": "tab_remu25",
+    "name": "Response GET rem25",
+    "statusCode": "",
+    "headers": { "Content-Type": "application/json; charset=utf-8" },
+    "x": 1070,
+    "y": 210,
+    "wires": []
+  },
+  {
+    "id": "http_out_rem25_401",
+    "type": "http response",
+    "z": "tab_remu25",
+    "name": "Response 401 Chặn",
+    "statusCode": "",
+    "headers": { "Content-Type": "application/json; charset=utf-8" },
+    "x": 1070,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "http_in_rem25_post",
+    "type": "http in",
+    "z": "tab_remu25",
+    "name": "POST /api/rem25 (Bảo mật)",
+    "url": "/api/rem25",
+    "method": "post",
+    "upload": false,
+    "x": 140,
+    "y": 390,
+    "wires": [["fn_auth_post_rem25"]]
+  },
+  {
+    "id": "fn_auth_post_rem25",
+    "type": "function",
+    "z": "tab_remu25",
+    "name": "Kiểm tra Token & Insert",
+    "func": "const authHeader = msg.req.headers['authorization'] || '';\nlet token = authHeader.startsWith('Bearer ') ? authHeader.substring(7).trim() : '';\nlet tokens = global.get('active_tokens') || {};\nif (!token || !tokens[token]) {\n    msg.statusCode = 401;\n    msg.payload = { ok: 0, msg: 'Chưa đăng nhập! Không có quyền thêm dữ liệu.' };\n    return [null, msg];\n}\nlet body = msg.payload;\nif (typeof body === 'string') {\n    try { body = JSON.parse(body); } catch (e) { body = {}; }\n}\nconst name = String((body && (body.name || body.ten)) || '').replace(/'/g, \"''\").trim();\nconst money = parseInt((body && (body.money !== undefined ? body.money : body.tien)) || 0, 10) || 0;\nif (!name) {\n    msg.statusCode = 400;\n    msg.payload = { ok: 0, msg: 'Thiếu tên sinh viên!' };\n    return [null, msg];\n}\ndelete msg.payload;\nmsg.topic = `INSERT INTO dssv (name, money, secret_note) VALUES ('${name}', ${money}, 'Thêm từ /api/rem25')`;\nreturn [msg, null];",
+    "outputs": 2,
+    "x": 370,
+    "y": 390,
+    "wires": [["sql_add_rem25"], ["http_out_rem25_401"]]
+  },
+  {
+    "id": "sql_add_rem25",
+    "type": "mysql",
+    "z": "tab_remu25",
+    "mydb": "mariadb_config",
+    "name": "Insert DSSV",
+    "x": 610,
+    "y": 370,
+    "wires": [["fn_resp_rem25_post"]]
+  },
+  {
+    "id": "fn_resp_rem25_post",
+    "type": "function",
+    "z": "tab_remu25",
+    "name": "Trả JSON Thành Công",
+    "func": "msg.statusCode = 200;\nmsg.payload = { ok: 1, msg: 'thành công' };\nreturn msg;",
+    "outputs": 1,
+    "x": 840,
+    "y": 370,
+    "wires": [["http_out_rem25_post"]]
+  },
+  {
+    "id": "http_out_rem25_post",
+    "type": "http response",
+    "z": "tab_remu25",
+    "name": "Response POST OK",
+    "statusCode": "",
+    "headers": { "Content-Type": "application/json; charset=utf-8" },
+    "x": 1070,
+    "y": 370,
+    "wires": []
+  }
+]

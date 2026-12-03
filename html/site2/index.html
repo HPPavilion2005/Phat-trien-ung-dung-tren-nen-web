@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bài tập lớn Lập trình Web — Website 2 (API Integration)</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: #f8fafc; color: #0f172a; }
+    .container { max-width: 1050px; margin: 0 auto; padding: 28px 20px 60px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+    .title { font-size: 16px; font-weight: 700; }
+    .meta { font-family: ui-monospace, monospace; font-size: 12px; color: #64748b; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin-bottom: 18px; }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+    .label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+    .val { font-size: 14px; font-weight: 700; color: #0f172a; }
+    .btn { background: #1d4ed8; color: #fff; border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: #1e40af; }
+    .btn-outline { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-danger { background: #dc2626; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .input { border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; font-size: 13px; outline: none; }
+    .input:focus { border-color: #1d4ed8; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+    .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { font-size: 12px; color: #475569; font-weight: 600; }
+    .hidden { display: none; }
+    .err { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-top: 10px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .b-xs { background: #dcfce7; color: #166534; }
+    .b-kha { background: #dbeafe; color: #1e40af; }
+    .b-dat { background: #f1f5f9; color: #334155; }
+    pre { background: #0f172a; color: #34d399; padding: 14px; border-radius: 8px; font-size: 12px; overflow-x: auto; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="title">Bài tập lớn Lập trình Web — Website 2 (API Integration)</div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span class="meta">site2.remuk235480106063.id.vn · Reverse Proxy → /api/rem25</span>
+        <span id="userBox" class="hidden" style="font-size:12px;">
+          Xin chào, <strong id="userName"></strong>
+          <button onclick="logout()" class="btn-danger" style="margin-left:8px;">Đăng xuất</button>
+        </span>
+      </div>
+    </div>
+
+    <!-- Thông tin định danh sinh viên (luôn hiển thị) -->
+    <div class="card">
+      <div class="info-grid">
+        <div><div class="label">Họ và tên</div><div class="val">Chu Trọng Tấn</div></div>
+        <div><div class="label">Mã sinh viên</div><div class="val">K235480106063</div></div>
+        <div><div class="label">Lớp</div><div class="val">K59KMT.K01</div></div>
+        <div><div class="label">Tên học phần</div><div class="val">Phát triển ứng dụng trên nền web</div></div>
+      </div>
+    </div>
+
+    <!-- 1. MÀN HÌNH ĐĂNG NHẬP (Hiển thị khi chưa đăng nhập hoặc mở Ẩn danh) -->
+    <div id="loginCard" class="card" style="max-width:440px; margin:24px auto;">
+      <h2 style="margin:0 0 6px; font-size:18px;">Đăng nhập để xem dữ liệu bảo mật</h2>
+      <p style="margin:0 0 16px; font-size:13px; color:#64748b;">
+        Chưa đăng nhập hoặc mở bằng trình duyệt ẩn danh sẽ không xem được dữ liệu từ API <code>/api/rem25</code>.
+      </p>
+      <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <div class="label">Tài khoản (UID)</div>
+          <input id="uid" class="input" style="width:100%;" placeholder="remu25 hoặc admin" required />
+        </div>
+        <div>
+          <div class="label">Mật khẩu</div>
+          <input id="pwd" type="password" class="input" style="width:100%;" placeholder="••••••••" required />
+        </div>
+        <button type="submit" id="loginBtn" class="btn">Đăng nhập</button>
+        <div id="loginErr" class="err hidden"></div>
+      </form>
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0; font-size:12px; color:#64748b;">
+        Tài khoản mẫu MariaDB: <code>remu25 / 05012005</code> hoặc <code>admin / 123456</code>
+      </div>
+    </div>
+
+    <!-- 2. NỘI DUNG BẢO MẬT (Chỉ hiện sau khi đăng nhập thành công) -->
+    <div id="protectedContent" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0; font-size:20px;">Thống kê &amp; Xếp loại Đóng góp Sinh viên</h2>
+            <div id="statusMsg" style="font-size:12px; color:#64748b; margin-top:4px;"></div>
+          </div>
+          <button onclick="loadData()" class="btn">Tải lại dữ liệu API</button>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+          <input id="searchInput" class="input" placeholder="Tìm theo tên sinh viên..." oninput="renderTable()" />
+          <select id="sortSelect" class="input" onchange="renderTable()">
+            <option value="default">Thứ tự mặc định</option>
+            <option value="desc">Tiền giảm dần</option>
+            <option value="asc">Tiền tăng dần</option>
+          </select>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><div class="label">Số bản ghi</div><div id="kpiCount" class="val">—</div></div>
+          <div class="kpi"><div class="label">Tổng giá trị</div><div id="kpiSum" class="val">—</div></div>
+          <div class="kpi"><div class="label">Trung bình</div><div id="kpiAvg" class="val">—</div></div>
+          <div class="kpi"><div class="label">Cao nhất</div><div id="kpiMax" class="val">—</div></div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>STT</th><th>Họ tên</th><th>Xếp loại</th><th>Số tiền</th><th>Thưởng</th><th>Tổng nhận</th><th>Tỷ trọng</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 12px; font-size:16px;">Thêm sinh viên mới qua POST /api/rem25</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input id="newName" class="input" placeholder="Tên sinh viên (VD: Minh Tú)" />
+          <input id="newMoney" type="number" class="input" placeholder="Số tiền (VD: 400)" />
+          <button onclick="addStudent()" class="btn">Gửi POST lên API</button>
+          <button onclick="toggleJson()" class="btn-outline">Xem JSON gốc</button>
+        </div>
+        <div id="postMsg" style="font-size:12px; margin-top:8px;"></div>
+        <pre id="rawJsonBox" class="hidden"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "remu_auth_token";
+    const USER_KEY = "remu_user_info";
+    const API_URL = "/api/rem25";
+    let rawList = [];
+    let lastJson = null;
+
+    window.addEventListener("DOMContentLoaded", checkAuth);
+
+    function checkAuth() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const user = JSON.parse(localStorage.getItem(USER_KEY) || "{}");
+      if (token && user && user.uid) {
+        document.getElementById("loginCard").classList.add("hidden");
+        document.getElementById("protectedContent").classList.remove("hidden");
+        document.getElementById("userBox").classList.remove("hidden");
+        document.getElementById("userName").textContent = user.fullname || user.uid;
+        loadData();
+      } else {
+        document.getElementById("loginCard").classList.remove("hidden");
+        document.getElementById("protectedContent").classList.add("hidden");
+        document.getElementById("userBox").classList.add("hidden");
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const uid = document.getElementById("uid").value.trim();
+      const pwd = document.getElementById("pwd").value;
+      const errEl = document.getElementById("loginErr");
+      const btn = document.getElementById("loginBtn");
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Đang xác thực...";
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ uid, pwd })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok === 1 && data.token) {
+          localStorage.setItem(TOKEN_KEY, data.token);
+          localStorage.setItem(USER_KEY, JSON.stringify(data.user || { uid }));
+          checkAuth();
+        } else {
+          errEl.textContent = data.msg || "Sai tài khoản hoặc mật khẩu!";
+          errEl.classList.remove("hidden");
+        }
+      } catch (err) {
+        errEl.textContent = "Lỗi kết nối API đăng nhập: " + err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Đăng nhập";
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      rawList = [];
+      checkAuth();
+    }
+
+    async function loadData() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const statusEl = document.getElementById("statusMsg");
+      if (!token) return logout();
+      statusEl.textContent = "Đang gọi GET " + API_URL + "...";
+      try {
+        const res = await fetch(API_URL, {
+          headers: { "Accept": "application/json", "Authorization": "Bearer " + token }
+        });
+        if (res.status === 401) {
+          logout();
+          return;
+        }
+        const data = await res.json();
+        lastJson = data;
+        document.getElementById("rawJsonBox").textContent = JSON.stringify(data, null, 2);
+        if (data.ok === 1 && Array.isArray(data.dssv)) {
+          rawList = data.dssv;
+          statusEl.textContent = "Đã tải dữ liệu từ MariaDB qua Node-RED (" + rawList.length + " bản ghi).";
+          renderTable();
+        } else {
+          statusEl.textContent = data.msg || "Không có dữ liệu.";
+        }
+      } catch (err) {
+        statusEl.textContent = "Lỗi kết nối API: " + err.message;
+      }
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const sort = document.getElementById("sortSelect").value;
+      let list = rawList.filter(x => String(x.name || "").toLowerCase().includes(q));
+      if (sort === "desc") list.sort((a, b) => Number(b.money) - Number(a.money));
+      if (sort === "asc") list.sort((a, b) => Number(a.money) - Number(b.money));
+
+      const total = list.reduce((s, x) => s + Number(x.money || 0), 0);
+      const avg = list.length ? Math.round(total / list.length) : 0;
+      const max = list.length ? Math.max(...list.map(x => Number(x.money || 0))) : 0;
+
+      document.getElementById("kpiCount").textContent = list.length;
+      document.getElementById("kpiSum").textContent = total.toLocaleString();
+      document.getElementById("kpiAvg").textContent = avg.toLocaleString();
+      document.getElementById("kpiMax").textContent = max.toLocaleString();
+
+      const tbody = document.getElementById("tableBody");
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Không có dữ liệu phù hợp.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map((item, i) => {
+        const m = Number(item.money || 0);
+        const rank = m >= 500 ? ["Xuất sắc", "b-xs", 0.15] : m >= 200 ? ["Khá", "b-kha", 0.10] : ["Đạt", "b-dat", 0.05];
+        const bonus = Math.round(m * rank[2]);
+        const sumItem = m + bonus;
+        const ratio = total > 0 ? ((m / total) * 100).toFixed(1) + "%" : "0%";
+        return `<tr>
+          <td>${i + 1}</td>
+          <td><strong>${item.name}</strong></td>
+          <td><span class="badge ${rank[1]}">${rank[0]}</span></td>
+          <td>${m.toLocaleString()}</td>
+          <td>+${bonus.toLocaleString()}</td>
+          <td><strong>${sumItem.toLocaleString()}</strong></td>
+          <td>${ratio}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function addStudent() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const name = document.getElementById("newName").value.trim();
+      const money = Number(document.getElementById("newMoney").value || 0);
+      const msgEl = document.getElementById("postMsg");
+      if (!name) { msgEl.textContent = "Vui lòng nhập tên sinh viên."; return; }
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify({ name, money })
+        });
+        if (res.status === 401) return logout();
+        const data = await res.json();
+        msgEl.textContent = data.ok === 1 ? "Đã thêm thành công!" : (data.msg || "Lỗi thêm dữ liệu.");
+        document.getElementById("newName").value = "";
+        document.getElementById("newMoney").value = "";
+        loadData();
+      } catch (err) {
+        msgEl.textContent = "Lỗi POST: " + err.message;
+      }
+    }
+
+    function toggleJson() {
+      document.getElementById("rawJsonBox").classList.toggle("hidden");
+    }
+  </script>
+</body>
+</html>

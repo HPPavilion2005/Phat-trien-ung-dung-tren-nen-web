@@ -1,6 +1,6 @@
 # BÁO CÁO & HƯỚNG DẪN BÀI TẬP LỚN: PHÁT TRIỂN ỨNG DỤNG NỀN WEB (WINDOWS + DOCKER + MULTI-DOMAIN + NODE-RED API)
 
-> **Trang 1 — Thông tin cá nhân (Dùng cho cả bản GitHub README.md & bản in PDF bìa xanh)**
+> **Thông tin cá nhân**
 > - **Họ và tên sinh viên:** Chu Trọng Tấn
 > - **Mã sinh viên:** `K235480106063`
 > - **Lớp:** `K59KMT.K01`

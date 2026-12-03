@@ -44,7 +44,7 @@ wsl --install -d Ubuntu
 # Kiểm tra phiên bản WSL
 wsl -l -v
 ```
-![01](images/01_wsl_docker.png)
+![01](images/01_wsl_version.png)
 *(Sau khi cài xong, khởi động lại máy nếu được yêu cầu, mở ứng dụng **Ubuntu** trong Start Menu và tạo username/password Linux).*
 
 ---
